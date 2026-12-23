@@ -27,6 +27,8 @@ jobs:
       - name: Check dependency compatibility
         run: python -m pip check
       - name: Compile all project scripts
-        run: python -m compileall -q PL-Predictor
+        run: python -m compileall -q PL-Predictor FPL-Predictor
       - name: Run regression and end-to-end tests
         run: python -m unittest discover -s PL-Predictor -v
+      - name: Run FPL predictor tests
+        run: python -m unittest discover -s FPL-Predictor -v

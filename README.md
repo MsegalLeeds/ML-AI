@@ -7,6 +7,7 @@ Hands-on machine-learning projects focused on building, evaluating and improving
 | Project | Status | What it does |
 | --- | --- | --- |
 | [Premier League predictor](PL-Predictor/README.md) | Working | Predicts match outcomes and expected goals, calibrates probabilities, and simulates the remaining league season in a Streamlit app |
+| [FPL predictor](FPL-Predictor/README.md) | Working | Forecasts Fantasy Premier League points for every player, rates squads and plans transfers in a Streamlit app |
 | [Stock predictor](Stock-Predictor/README.md) | Working baseline | Trains a PyTorch LSTM on AAPL price/volume history and technical indicators, then compares next-day close predictions with a naive baseline |
 | Drone ML project | Planned | Requirements and evaluation target still to be defined |
 
@@ -22,6 +23,11 @@ ML-AI/
 │   ├── league_simulator.py
 │   ├── data/
 │   └── fixtures/
+├── FPL-Predictor/
+│   ├── app.py
+│   ├── predict.py
+│   ├── backtest.py
+│   └── optimizer.py
 ├── Stock-Predictor/
 │   ├── stock_predictor_basic.py
 │   └── requirements.txt
@@ -64,6 +70,16 @@ python PL-Predictor/predict_match.py
 ```
 
 See the [Premier League predictor guide](PL-Predictor/README.md) for data format, model assumptions, evaluation and update workflow.
+
+### FPL predictor
+
+```bash
+python -m pip install -r FPL-Predictor/requirements.txt
+python FPL-Predictor/predict.py
+python -m streamlit run FPL-Predictor/app.py
+```
+
+See the [FPL predictor guide](FPL-Predictor/README.md) for the method, accuracy and limitations.
 
 ### Stock predictor
 
