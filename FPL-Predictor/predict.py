@@ -10,9 +10,14 @@ from config import HORIZON, OUTPUT_DIR, SEASON, season_name
 from features import build_training_table
 from player_model import COMPONENTS, PlayerModel
 from team_model import TeamModel, promoted_clubs, results_long, walk_forward
+from updates import checksum
 
 PREDICTIONS = OUTPUT_DIR / "predictions.csv"
 META = OUTPUT_DIR / "predictions.json"
+
+
+class NothingToForecast(ValueError):
+    """Before gameweek 1 has finished, or after the season."""
 
 
 def upcoming_rows(schedule, next_gw):
@@ -46,10 +51,10 @@ def forecast():
     history, schedule = data.history(), data.fixtures()
     done = data.finished_gameweeks()
     if not done:
-        raise ValueError("Forecasts start once gameweek 1 of the season has finished.")
+        raise NothingToForecast("Forecasts start once gameweek 1 of the season has finished.")
     next_gw = max(done) + 1
     if next_gw > 38:
-        raise ValueError("The season has finished: update SEASON in config.py.")
+        raise NothingToForecast("The season has finished: update SEASON in config.py.")
     xg = data.team_xg(history)
 
     table, tracker = build_training_table(history, HORIZONS)
@@ -96,6 +101,16 @@ def wide(predictions):
     return info.join(points).reset_index(), weeks
 
 
+def check(predictions):
+    """Stop bad source data from replacing a good forecast."""
+    first = predictions[predictions["gw"] == predictions["gw"].min()]
+    minutes = first.groupby(["team", "fixture"])["x_minutes"].sum()
+    if predictions["xp"].isna().any() or first["code"].nunique() < 300:
+        raise RuntimeError("Forecasts are missing players or points: the source data looks wrong.")
+    if not minutes.between(500, 1300).all():
+        raise RuntimeError("Predicted minutes are implausible: the source data looks wrong.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true", help="use already downloaded data")
@@ -103,9 +118,15 @@ def main():
         print("Downloading the latest data...")
         data.download()
     print("Training and forecasting (about a minute)...")
-    result, meta = forecast()
+    try:
+        result, meta = forecast()
+    except NothingToForecast as exc:
+        print(exc)
+        return
+    check(result)
     OUTPUT_DIR.mkdir(exist_ok=True)
     result.to_csv(PREDICTIONS, index=False, float_format="%.4f")
+    meta["sha256"] = checksum(PREDICTIONS.read_bytes())
     META.write_text(json.dumps(meta, indent=2))
     table, weeks = wide(result)
     print(f"\n{meta['season']} GW{meta['next_gw']}, deadline {meta['deadline']}")

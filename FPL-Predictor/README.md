@@ -13,8 +13,15 @@ python FPL-Predictor/predict.py                     # download data and forecast
 python -m streamlit run FPL-Predictor/app.py
 ```
 
-Run `predict.py` again after each gameweek, and again shortly before the deadline for the latest
-injury news. The source data updates twice a day.
+## Automatic updates
+
+`.github/workflows/fpl-forecasts.yml` runs `predict.py` twice a day, at about 08:15 and 18:15 UTC,
+after the source data updates. It also remeasures accuracy when a gameweek finishes. Results go to
+the `fpl-data` branch, which holds one commit that is replaced each time, so `main` stays clean.
+
+The app checks for newer forecasts when it opens or is used, at most every 15 minutes. To update
+at any other time, run the workflow from the Actions tab, or run `predict.py` on your computer.
+A fork needs its own address in `FORECAST_URL` in `config.py`.
 
 | Command | Purpose |
 | --- | --- |
