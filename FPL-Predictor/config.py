@@ -5,6 +5,9 @@ BASE_DIR = Path(__file__).resolve().parent
 RAW_DIR = BASE_DIR / "data" / "raw"
 OUTPUT_DIR = BASE_DIR / "output"
 
+# Where GitHub Actions publishes forecasts (the fpl-data branch of this repository)
+FORECAST_URL = "https://raw.githubusercontent.com/MsegalLeeds/ML-AI/fpl-data"
+
 SEASON = 2026                        # 2026 means 2026/27
 PAST_SEASONS = [2022, 2023, 2024, 2025]
 CORE_SEASONS = [2025, 2026]          # seasons with pre-deadline injury news

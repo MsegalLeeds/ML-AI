@@ -1,5 +1,8 @@
 """Fast tests on made-up data. No downloads needed."""
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -7,6 +10,7 @@ import pandas as pd
 
 import data
 import fpl_api
+import updates
 from config import MAX_PER_CLUB, SQUAD_SHAPE
 from features import StateTracker, build_training_table
 from optimizer import Plan, optimise, pick_team, rate_team
@@ -235,6 +239,37 @@ class FplRules(unittest.TestCase):
         news = pd.Series(["Knee injury - Expected back 16 Jan", "Suspended until 28 Dec", None])
         dates = data._parse_return(news, pd.Timestamp("2026-12-26", tz="UTC"))
         self.assertEqual([str(d)[:10] for d in dates], ["2027-01-16", "2026-12-28", "NaT"])
+
+
+class Updates(unittest.TestCase):
+    def run_refresh(self, local_time, table=b"new", digest=None, broken=False):
+        def get(name):
+            if broken:
+                raise OSError("offline")
+            return {"predictions.csv": table, "predictions.json": json.dumps(
+                {"generated": "2026-12-24T08:00:00+00:00",
+                 "sha256": digest or updates.checksum(table)}).encode()}.get(name, b"{}")
+
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            if local_time:
+                (folder / "predictions.csv").write_bytes(b"old")
+                (folder / "predictions.json").write_text(json.dumps({"generated": local_time}))
+            with patch.object(updates, "OUTPUT_DIR", folder), patch.object(updates, "_get", get):
+                message = updates.refresh()
+            path = folder / "predictions.csv"
+            return message, path.read_bytes() if path.exists() else None
+
+    def test_downloads_only_newer_forecasts(self):
+        self.assertEqual(self.run_refresh(None), (None, b"new"))
+        self.assertEqual(self.run_refresh("2026-12-23T08:00:00+00:00"), (None, b"new"))
+        self.assertEqual(self.run_refresh("2026-12-24T09:00:00+00:00"), (None, b"old"))
+
+    def test_problems_keep_the_old_forecast(self):
+        for settings in ({"broken": True}, {"digest": "mismatch"}):
+            message, table = self.run_refresh("2026-12-23T08:00:00+00:00", **settings)
+            self.assertTrue(message)
+            self.assertEqual(table, b"old")
 
 
 if __name__ == "__main__":

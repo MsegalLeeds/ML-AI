@@ -7,6 +7,7 @@ from config import BUDGET, OUTPUT_DIR, POSITIONS, SQUAD_SHAPE
 from fpl_api import FPLError, load_team
 from optimizer import optimise, pick_team, rate_team
 from predict import META, PREDICTIONS, wide
+from updates import refresh
 
 st.set_page_config(page_title="FPL Predictor", layout="wide")
 
@@ -34,6 +35,14 @@ def cached_rating(version, weeks, squad, bank, sell):
     return rate_team(load(version)[1], list(weeks), set(squad), bank, dict(sell))
 
 
+@st.cache_data(ttl=900, show_spinner="Checking for new forecasts...")
+def check_for_updates():
+    return refresh()
+
+
+problem = check_for_updates()
+if problem:
+    st.info(problem)
 if not PREDICTIONS.exists() or not META.exists():
     st.error("No forecasts yet. Run this first:")
     st.code("python predict.py")
@@ -47,9 +56,11 @@ deadline = pd.Timestamp(meta["deadline"]).tz_convert("Europe/London")
 
 st.title("FPL Predictor")
 st.caption(f"{meta['season']} | Next: GW{meta['next_gw']}, deadline {deadline:%a %d %b %H:%M} | "
-           f"Results through GW{meta['data_through_gw']}")
+           f"Results through GW{meta['data_through_gw']} | "
+           f"Updated {pd.Timestamp(meta['generated']).tz_convert('Europe/London'):%a %d %b %H:%M}")
 if pd.Timestamp.now(tz="UTC") > pd.Timestamp(meta["deadline"]):
-    st.warning("This deadline has passed. Run `python predict.py` once the gameweek has finished.")
+    st.warning("This deadline has passed. New forecasts arrive automatically once the gameweek "
+               "has finished.")
 
 
 def show_team(codes, week, captain=None, vice=None):
