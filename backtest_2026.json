@@ -1,0 +1,29 @@
+{
+  "xp": {
+    "rmse_all": 2.0301,
+    "rmse_regulars": 2.8861,
+    "mae_regulars": 2.0634,
+    "rank_correlation": 0.4156,
+    "top20_average_points": 4.86,
+    "average_forecast": 2.7251,
+    "average_actual": 2.8238
+  },
+  "last5_points": {
+    "rmse_all": 2.2544,
+    "rmse_regulars": 3.2053,
+    "mae_regulars": 2.375,
+    "rank_correlation": 0.252,
+    "top20_average_points": 3.9767,
+    "average_forecast": 2.9874,
+    "average_actual": 2.8238
+  },
+  "fpl_forecast": {
+    "rmse_all": 2.2903,
+    "rmse_regulars": 3.2695,
+    "mae_regulars": 2.3244,
+    "rank_correlation": 0.3263,
+    "top20_average_points": 4.0233,
+    "average_forecast": 2.8951,
+    "average_actual": 2.8238
+  }
+}
