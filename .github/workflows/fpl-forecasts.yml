@@ -2,9 +2,9 @@ name: FPL forecasts
 
 on:
   schedule:
-    # The source data updates at 07:30 and 17:30 UTC.
-    - cron: '14 8 * * *'
-    - cron: '14 18 * * *'
+    # Scheduled runs and source updates can both be hours late, so check every hour.
+    # The job stops within seconds unless the source data has changed.
+    - cron: '23 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -18,17 +18,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Look for new source data
+        id: source
+        run: |
+          latest=$(git ls-remote https://github.com/olbauday/FPL-Core-Insights refs/heads/main | cut -f1)
+          [ -n "$latest" ] || { echo "Could not read the source repository."; exit 1; }
+          used=$(curl -fsS "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/fpl-data/source.txt" || true)
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          if [ "$latest" != "$used" ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No new data since the last forecast."
+          fi
       - uses: actions/checkout@v7
+        if: steps.source.outputs.changed
       - uses: actions/setup-python@v7
+        if: steps.source.outputs.changed
         with:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: FPL-Predictor/requirements.txt
       - name: Install dependencies
+        if: steps.source.outputs.changed
         run: python -m pip install -r FPL-Predictor/requirements.txt
       - name: Forecast
+        if: steps.source.outputs.changed
         run: python FPL-Predictor/predict.py
       - name: Measure accuracy after a new gameweek
+        if: steps.source.outputs.changed
         run: |
           cd FPL-Predictor
           [ -f output/predictions.json ] || exit 0
@@ -51,8 +68,10 @@ jobs:
           shutil.copy(old / report, new / report)
           PY
       - name: Publish
+        if: steps.source.outputs.changed
         env:
           TOKEN: ${{ github.token }}
+          SOURCE: ${{ steps.source.outputs.latest }}
         run: |
           cd FPL-Predictor
           if [ ! -f output/predictions.json ]; then
@@ -61,6 +80,7 @@ jobs:
           fi
           mkdir publish
           cp output/predictions.csv output/*.json publish/
+          printf '%s' "$SOURCE" > publish/source.txt
           cd publish
           git init -q -b fpl-data
           git add .

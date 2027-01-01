@@ -15,8 +15,8 @@ python -m streamlit run FPL-Predictor/app.py
 
 ## Automatic updates
 
-`.github/workflows/fpl-forecasts.yml` runs `predict.py` twice a day, at about 08:15 and 18:15 UTC,
-after the source data updates. It also remeasures accuracy when a gameweek finishes. Results go to
+`.github/workflows/fpl-forecasts.yml` checks for new source data every hour and runs `predict.py`
+when there is some, usually two or three times a day. It also remeasures accuracy when a gameweek finishes. Results go to
 the `fpl-data` branch, which holds one commit that is replaced each time, so `main` stays clean.
 
 The app checks for newer forecasts when it opens or is used, at most every 15 minutes. To update
