@@ -1,4 +1,4 @@
-"""Fetch the forecasts that GitHub Actions publishes twice a day.
+"""Fetch the forecasts that GitHub Actions publishes when new data arrives.
 
 The workflow in .github/workflows/fpl-forecasts.yml stores them on the
 `fpl-data` branch. A newer forecast made on this computer is never replaced.
